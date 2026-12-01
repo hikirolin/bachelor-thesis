@@ -1,123 +1,61 @@
 \chapter{Literature Review and Theoretical Background}
 \label{chap:litreview}
 
-% --- Purpose (for students) ---
-% This chapter defines key concepts, surveys related work, and sets the theoretical lens.
-% It must end by motivating the research direction and articulating the concrete gap your thesis fills.
-
 \section{Core Concepts and Definitions}
 \label{sec:concepts}
-Introduce the foundational terms your thesis relies on using authoritative sources, e.g., \cite{porter2008,laudon2015}. Define each term exactly once and use it consistently throughout the thesis. Prefer primary definitions where possible; when multiple definitions exist, present the variants and justify your chosen convention.
+A \emph{phishing attack} is a social engineering attempt in which attackers create deceptive Uniform Resource Locators (URLs) and fraudulent pages impersonating trusted services to steal credentials, tokens, or financial data \cite{apwg_phishing_2025}. A \emph{URL} consists of structural components—typically scheme, hostname (domain or IP), path, query string, and fragment—that specify how a client locates a resource.
 
-Inline emphasis: \emph{italics}, \textbf{bold}. Use \verb|\enquote{...}| (from \texttt{csquotes}) for quotations, e.g., \enquote{quoted text}. Use \verb|\url{...}| for clickable links such as \url{https://ctan.org}.
-
-\paragraph{Citation tip.}
-With \texttt{biblatex} (IEEE style in this project), numeric citations use \verb|\cite{...}|.\footnote{Place the citation after punctuation when it references a full sentence.} Group multiple sources as needed, e.g., \cite{friedman2006,schmidt2014}.
+\emph{Supervised learning} trains a model on labeled examples $(x, y)$, where $x$ represents input features extracted from a URL and $y \in \{0, 1\}$ indicates whether the URL is legitimate ($0$) or phishing ($1$) \cite{hastie_esl}. \emph{Lexical features} are string and structural properties computed directly from the URL text without querying external hosts or downloading web pages \cite{sahingoz_url,aljofey_phishing_2022}.
 
 \section{Related Work: Themes, Methods, and Evidence}
 \label{sec:related}
-Organize prior work by coherent themes (theory, methods, application domains) or chronology. For each theme, summarize the central idea, typical assumptions, evaluation protocols, and reported limitations. Contrast strands rather than listing them.
+Prior phishing detection work generally splits into static URL/rule methods, feature-based machine learning, and content/network-heavy inspection \cite{prasad_url_survey_2021}.
 
 \begin{itemize}[leftmargin=1.2cm]
-  \item \textbf{Approach A (theory-driven).} Outline core mechanisms, typical datasets, and where this approach excels; note constraints or external validity issues \cite{friedman2006}.
-  \item \textbf{Approach B (data-driven/practice-oriented).} Contrast assumptions and deployment costs with Approach A; highlight reproducibility and measurement issues \cite{laudon2015}.
-  \item \textbf{Approach C (hybrid/emerging).} Summarize integration points and remaining open problems \cite{schmidt2014}.
+  \item \textbf{Blacklists and heuristic rules.} Blocklists check URLs, domains, or IPs against known malicious lists, while heuristic rules flag patterns such as raw IP hosts, excessive URL length, or suspicious keywords. They run quickly, but blocklists lag behind newly created phishing links and rigid rules often misclassify legitimate URLs with long paths or query parameters \cite{apwg_phishing_2025}.
+  \item \textbf{Lexical and machine learning URL models.} These approaches extract string lengths, character counts, ratios, token cues, and character randomness from the URL and train classifiers to separate phishing from benign URLs \cite{sahingoz_url,aljofey_phishing_2022}. They avoid live page fetches, though results still depend on dataset quality and feature design.
+  \item \textbf{Host, network, and content analysis.} These methods inspect DNS/WHOIS records, hosting infrastructure, HTML forms, scripts, or visual page similarity. They can catch deceptive page content or registration patterns, but network lookups add latency and face evasion when attackers use compromised domains or serve different content to scanners \cite{prasad_url_survey_2021}.
 \end{itemize}
 
-When referring to figures, tables, algorithms, or listings, always use labels + \verb|\cref| (e.g., \cref{fig:example-figure,tab:example-table,alg:example,lst:snippet}).
-
-% ---- Figure example (caption under figure; centered by class) ----
-\begin{figure}[h]
-  \centering
-  \includegraphics[width=0.7\linewidth]{b_chapters/chapter1/assets/RNU_large_logo.png}
-  \figsource{Author-created illustration (replace with your own figure and source).}
-  \caption{Example figure: a conceptual taxonomy (replace with your content).}
-  \label{fig:example-figure}
-\end{figure}
-
-% ---- Table example (caption above; ragged-right by class) ----
-{\singlespacing
-\begin{table}[h]
-  \caption{Comparison matrix (replace with your synthesis)}
-  \label{tab:example-table}
-  \centering
-  \begin{tabular}{lrrr}
-    \toprule
-    Criterion            & Method A & Method B & Method C\\
-    \midrule
-    Accuracy (avg)       & 0.82     & 0.79     & 0.84\\
-    Cost (relative)      & High     & Medium   & Low\\
-    Data requirement     & Large    & Medium   & Small\\
-    \bottomrule
-  \end{tabular}
-
-  \vspace{2mm}
-  \emph{Note:} Replace placeholders with your evidence; include units and sources.
-\end{table}
-}
+Lexical machine learning offers a practical balance for early-stage URL screening because features can be computed locally from the URL string before a browser or client connects to an untrusted site.
 
 \section{Theoretical Framework}
 \label{sec:theory}
-State the theoretical lens or formal model that grounds your work. Define variables and relationships precisely, and connect assumptions to the context of your thesis. Keep derivations concise; move long proofs to an appendix.
+This project frames URL screening as statistical binary classification over a feature vector $x \in \mathbb{R}^d$ mapped to a label $y \in \{0, 1\}$ \cite{hastie_esl}. A classifier $f_\theta$ parameterized by $\theta$ outputs a score or probability estimate for the phishing class, trained by minimizing an empirical risk objective:
 
 \begin{align}
   \label{eq:objective}
-  J(\theta) &= \mathbb{E}_{(x,y)\sim \mathcal{D}} \bigl[\, \ell(f_\theta(x),\, y)\, \bigr] \, ,
+  J(\theta) &= \frac{1}{n} \sum_{i=1}^{n} \ell\bigl(f_\theta(x_i),\, y_i\bigr) + \Omega(\theta) \, ,
 \end{align}
 
-where $\ell$ is the loss aligned to your evaluation criterion and $f_\theta$ the model or rule under study. Reference important equations with \verb|\cref|, e.g., \cref{eq:objective}.
+where $\ell$ is a per-sample classification loss (such as logistic loss) and $\Omega(\theta)$ is a regularization term that penalizes model complexity to limit overfitting \cite{hastie_esl,chen_xgboost}. Linear models separate classes with a linear boundary in feature space, whereas tree ensembles such as gradient boosted trees split the feature space into axis-aligned regions to capture non-linear feature interactions \cite{chen_xgboost}.
 
-% ---- Algorithm (float + pseudocode) example ----
-\begin{algorithm}[h]
-\caption{Generic greedy selection (template — adapt to your context)}
-\begin{algorithmic}[1]
-  \State Initialize solution $S \gets \emptyset$
-  \While{a feasible choice exists}
-    \State choose the best feasible item $x$ according to criterion $C$
-    \State $S \gets S \cup \{x\}$
-  \EndWhile
-  \State \Return $S$
-\end{algorithmic}
-\label{alg:example}
-\end{algorithm}
+Character randomness within URL strings or subcomponents can also be described using Shannon entropy \cite{shannon_entropy}:
 
-\section{Illustrative Code Snippet (if applicable)}
-\label{sec:listings}
-Include small, focused excerpts that clarify core ideas or reproducibility steps. Keep captions short and descriptive.
+\begin{align}
+  \label{eq:entropy}
+  H(S) &= -\sum_{c \in \Sigma} p_c \log_2(p_c) \, ,
+\end{align}
 
-\begin{lstlisting}[language=Python,caption={Example function signature for a data transform},label={lst:snippet},float=htbp]
-def transform(records: list[dict]) -> list[dict]:
-    """Validate and normalize input records (example)."""
-    out = []
-    for r in records:
-        if "id" not in r:
-            continue
-        r = {k.strip().lower(): v for k, v in r.items()}
-        out.append(r)
-    return out
-\end{lstlisting}
-
-Reference listings with \cref{lst:snippet}. If advanced highlighting is required, consider \texttt{minted} (not enabled in this template by default to avoid external dependencies).
+where $p_c$ is the empirical frequency of character $c$ in string $S$ over alphabet $\Sigma$ (with $0 \log_2 0 = 0$). Equations~\cref{eq:objective,eq:entropy} ground the modeling and lexical feature design in statistical learning and information theory.
 
 \section{Research Motivation and Direction}
 \label{sec:motivation}
-\textbf{Purpose.} This subsection translates the state of the art (\cref{sec:related}) and the theoretical lens (\cref{sec:theory}) into a concrete research direction that is both \emph{necessary} (gap) and \emph{actionable} (methods and data you will actually use).
-
 \paragraph{Problem significance.}
-Briefly argue why the problem matters (scientific or practical). Identify stakeholders and decision contexts affected by your results.
+Phishing URLs remain a common way attackers steal credentials and compromise accounts across email, messaging, and web links \cite{apwg_phishing_2025}. Screening suspicious links before opening a page helps reduce exposure without waiting for blocklist updates.
 
 \paragraph{Identified gap.}
-From the comparison in \cref{sec:related}, distill the unmet need (e.g., missing evaluation setting, scalability constraint, domain misfit, weak external validity). Define the gap in one or two sentences that are testable or measurable.
+Many existing approaches either rely on slow or fragile external network/content checks or evaluate models without a clear, reproducible pipeline connecting lexical feature extraction to a lightweight inference interface. There is a practical need for a clean, reproducible lexical URL classifier and prototype that can be trained, benchmarked consistently, and tested on candidate URLs.
 
 \paragraph{Direction and scope.}
-State the research direction you will pursue to address the gap, together with scope boundaries (what is deliberately out of scope). Link this direction to the thesis \emph{Aim} and \emph{Tasks} defined in the Introduction and to the task→chapter mapping (see Table in the Introduction).
+This thesis builds and evaluates a machine learning pipeline for classifying phishing URLs from lexical and structural URL features using Python tools such as \texttt{scikit-learn} and \texttt{XGBoost} \cite{chen_xgboost,pedregosa_sklearn}. Live webpage rendering, heavy external WHOIS/DNS crawling, and production enterprise deployment are outside the scope of this work.
 
 \paragraph{Success criteria.}
-Name the primary evaluation criteria (metrics or qualitative outcomes) that will determine whether the approach succeeds in your empirical chapter.
+Model effectiveness will be judged on held-out test data using precision, recall, F1-score, and ROC-AUC, alongside feature extraction and inference behavior in a working prototype.
 
 \section{Chapter Summary}
 \label{sec:summary}
-This chapter (i) fixed key concepts (\cref{sec:concepts}), (ii) compared approaches and exposed a concrete gap (\cref{sec:related}), and (iii) established the theoretical lens (\cref{sec:theory}). The \textbf{Research Motivation and Direction} (\cref{sec:motivation}) specifies how the thesis will address that gap, setting up the next chapter’s analysis of the case/system.
+This chapter defined core phishing and classification concepts (\cref{sec:concepts}), compared major detection approaches and identified practical gaps (\cref{sec:related}), and set out the statistical learning and entropy basis (\cref{sec:theory}) along with the project's scope and evaluation criteria (\cref{sec:motivation}).
 
 \noindent\textbf{Conclusions (for Chapter~1).}
-We defined the conceptual vocabulary, contrasted major approaches with evidence, and selected a theory consistent with the problem setting. A concrete gap has been articulated together with success criteria and scope. These choices motivate the analysis in Chapter~\ref{chap:analysis} and the empirical design in Chapter~\ref{chap:empirical}.
+Lexical URL features paired with supervised machine learning provide a fast, network-free way to screen suspicious URLs before page load, setting up the dataset, feature, and architecture design in the next chapter.

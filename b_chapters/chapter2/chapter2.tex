@@ -1,93 +1,41 @@
-\chapter{Case / System Analysis (Example Chapter~2)}
+\chapter{System and Case Analysis for Phishing URL Detection}
 \label{chap:analysis}
 
-% --- IMPORTANT NOTE FOR STUDENTS ---
-% This is only a suggested structure and sample content.
-% You are free to modify, reorder, merge, or rename sections
-% if it makes sense for your topic — as long as your supervisor agrees.
+This chapter examines the phishing URL classification problem, the structure of a lexical URL detection pipeline, and the constraints and analytical methods that guide implementation.
 
-This chapter often provides a structured analysis of the case, dataset, or system that your thesis investigates.  
-However, its scope and layout depend heavily on the chosen topic. Some theses merge this part into the empirical chapter; others expand it into multiple chapters.  
-Think of the following sections as \emph{examples}, not as mandatory rules.
-
-\section{General Characteristics of the Case / System (Example Section)}
+\section{General Characteristics of the System}
 \label{sec:case}
-Here you may describe the case or system under study (e.g., an IT application, dataset, algorithm, protocol, or infrastructure).  
-Mention background, design, stakeholders, or technical architecture.  
+The system under study is a machine learning pipeline that takes a URL string and classifies it as legitimate ($0$) or phishing ($1$) using lexical and structural features extracted directly from the URL \cite{sahingoz_url,aljofey_phishing_2022}. Instead of relying on external web requests or blocklist lookups during classification, the pipeline parses URL text locally and runs a trained model to output a class label and phishing probability.
 
-\paragraph{Note.} Adapt the level of detail to your project.  
-If your work is purely theoretical, this section can be shorter. If it is applied to a concrete system or dataset, give enough context so the reader understands what is being studied.
+Key users and stakeholders include end users or analysts screening links, developers integrating URL checks into a prototype or web workflow, and researchers evaluating model trade-offs across datasets.
 
-\section{Analysis of Internal and External Environment (Optional Example)}
+\section{Analysis of Internal and External Environment}
 \label{sec:env}
-Depending on your topic, you might include a structured breakdown of the system.  
-Possible angles include (choose those that fit, or invent your own):
+Breaking the system down into internal components and external factors highlights where complexity and trade-offs sit:
 
 \begin{itemize}[leftmargin=1.2cm]
-  \item \textbf{Architecture.} Components, modules, services, or data pipelines.
-  \item \textbf{Performance.} Scalability, latency, throughput, bottlenecks.
-  \item \textbf{Security and reliability.} Threats, vulnerabilities, resilience.
-  \item \textbf{External factors.} Standards, APIs, dependencies, regulations.
+  \item \textbf{Architecture.} The pipeline splits into data preparation, lexical feature extraction, model training/evaluation, and inference stages. Keeping feature extraction in a shared module ensures training and inference compute the exact same features.
+  \item \textbf{Performance.} Computing string lengths, character counts, ratios, and character randomness (such as Shannon entropy from \cref{eq:entropy}) is fast and lightweight compared to fetching live web pages or querying remote services \cite{shannon_entropy,aljofey_phishing_2022}.
+  \item \textbf{Security and reliability.} Avoiding live page rendering prevents exposing the system to malicious scripts or evasion pages that behave differently for automated crawlers. At the same time, attackers still change URL patterns, reuse domains, or disguise links, so model scores are probabilistic rather than absolute proof.
+  \item \textbf{External factors.} The system relies on labeled URL datasets, standard URL parsing rules, and Python libraries such as \texttt{scikit-learn} and \texttt{XGBoost} for linear and gradient-boosted models \cite{hastie_esl,chen_xgboost,pedregosa_sklearn}.
 \end{itemize}
 
-Support your analysis with diagrams, tables, or references if relevant.
-
-% --- Example figure (replace or remove) ---
-\begin{figure}[h]
-  \centering
-  \includegraphics[width=0.65\linewidth]{b_chapters/chapter1/assets/RNU_large_logo.png}
-  \figsource{Replace with your own system diagram (if needed).}
-  \caption{Example system architecture diagram.}
-  \label{fig:analysis-example}
-\end{figure}
-
-% --- Example table (replace or remove) ---
-{\singlespacing
-\begin{table}[h]
-  \caption{Example system metrics (dummy data)}
-  \label{tab:analysis-example}
-  \centering
-  \begin{tabular}{lrr}
-    \toprule
-    Metric & Baseline value & Target value \\
-    \midrule
-    Response time (ms)  & 240   & 120   \\
-    Uptime (\%)         & 97.5  & 99.9  \\
-    Requests / second   & 350   & 1000  \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-}
-
-\section{Context, Constraints, and Risks (Optional)}
+\section{Context, Constraints, and Risks}
 \label{sec:constraints}
-In some topics, it is useful to state the limitations and boundary conditions that affect your system. Examples:
+Several practical boundaries shape how the system is built and tested:
 
 \begin{itemize}[leftmargin=1.2cm]
-  \item Technical constraints (hardware, data availability, standards compliance).
-  \item Research constraints (time, scope, access rights).
-  \item Risks (privacy, security, reliability, scalability challenges).
+  \item \textbf{Technical constraints.} Relying only on lexical URL features means the model cannot see page content, visual layout, or live server responses. Edge cases in URL formatting—such as missing schemes, unusual encodings, or empty paths—must be handled cleanly without crashing.
+  \item \textbf{Research constraints.} Project scope and timeline favor a clear, reproducible pipeline and prototype over enterprise deployment or large-scale distributed infrastructure.
+  \item \textbf{Risks.} Dataset bias, duplicate or near-duplicate URLs, class imbalance, or data leakage between training and test sets can inflate offline scores and hurt generalization on unseen links \cite{hastie_esl}.
 \end{itemize}
 
-This subsection can be skipped if not relevant.
-
-\section{Data and Methods for the Analysis (Example)}
+\section{Data and Methods for the Analysis}
 \label{sec:datamethods}
-Briefly outline what data and methods you are using here.  
-Examples: logs, benchmark datasets, architectural specifications, monitoring tools.  
-Methods could include profiling, simulation, descriptive statistics, or qualitative inspection.  
-Adapt this to your project; the goal is only to show that your analysis has a methodological basis.
+Analysis centers on inspecting labeled phishing and legitimate URL records, cleaning malformed or duplicate entries, and defining deterministic lexical features over parsed URL parts \cite{sahingoz_url,aljofey_phishing_2022}. Train and test splits are separated before fitting models so evaluation reflects unseen URLs, and baseline and tree-based models (such as Logistic Regression and XGBoost) are compared using precision, recall, F1-score, and ROC-AUC \cite{hastie_esl,chen_xgboost,pedregosa_sklearn}.
 
 \section{Sub-Conclusions (for Chapter~2)}
 \label{sec:subconcl}
-End with a short synthesis (typically 1–3 paragraphs).  
-Example points to cover:
+Analyzing the detection task and pipeline shows that local lexical feature extraction keeps screening fast and avoids live-page risks, while requiring careful data cleaning, leak-free splits, and realistic error metrics \cite{sahingoz_url,hastie_esl}.
 
-\begin{itemize}[leftmargin=1.2cm]
-  \item What the analysis revealed (main technical insights).
-  \item Which constraints/risks are most critical for your research.
-  \item How this motivates the next step (empirical study in Chapter~\ref{chap:empirical}).
-\end{itemize}
-
-\paragraph{Reminder.} This subsection is not meant to repeat the whole chapter — just connect the dots and prepare for the next one.
-
+The main risks to manage are dataset quality issues, unseen URL shifts, and false positives or false negatives depending on the decision threshold. These findings set up the concrete implementation and experimental evaluation in \cref{chap:empirical}.
